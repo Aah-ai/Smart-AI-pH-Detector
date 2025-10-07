@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧪 Smart AI pH Detector with AI Assistant</title>
+<style>
+    body { font-family: 'Arial', sans-serif; background:#f0f4f7; margin:0; padding:0; color:#2c3e50; }
+    header { background:#2c3e50; color:white; padding:20px 0; text-align:center; box-shadow:0 3px 6px rgba(0,0,0,0.1);}
+    header h1 { margin:0; font-size:28px; }
+    .container { max-width: 750px; margin:30px auto; background: #fff; padding:25px 30px; border-radius:12px; box-shadow:0 5px 15px rgba(0,0,0,0.1);}
+    .step { margin-bottom:25px; }
+    h2 { color:#34495e; margin-bottom:10px; }
+    input[type="file"], button { display:block; margin:10px auto 20px auto; }
+    canvas { display:block; margin:20px auto; border-radius:6px; }
+    .result-box { text-align:center; padding:20px; border-radius:12px; color:white; font-size:20px; font-weight:bold; margin-top:20px; background:linear-gradient(45deg, #4BCBFF, #FF4B4B); }
+    .chart-bar { display:flex; height:25px; border-radius:5px; overflow:hidden; margin-top:10px; }
+    .bar { height:100%; }
+    .bar-red { background-color: #FF4B4B; }
+    .bar-green { background-color: #4BCBFF; }
+    .bar-blue { background-color: #6CFF4B; }
+    footer { text-align:center; margin:30px 0; color:#888; }
+
+    /* AI Assistant Styles */
+    .ai-container { margin-top: 30px; }
+    .ai-box { max-height:400px; overflow-y:auto; background:#e6e6e6; border-radius:15px; padding:15px; font-size:18px; }
+    .ai-message { margin:8px 0; }
+    .user { text-align:right; color:#2c3e50; }
+    .ai { text-align:left; color:#34495e; font-weight:bold; }
+    .ai-input-container { display:flex; justify-content:space-between; margin-top:10px; }
+    .ai-input { flex:1; padding:12px; border-radius:8px; border:1px solid #ccc; font-size:16px; }
+    .ai-button { padding:12px 18px; border:none; background:#2c3e50; color:white; border-radius:8px; cursor:pointer; margin-left:10px; font-size:16px; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🧪 Smart AI pH Detector with AI Assistant</h1>
+</header>
+
+<div class="container">
+
+    <!-- Step 1: Upload or Capture -->
+    <div class="step">
+        <h2>Step 1: Upload or Capture pH Strip Image</h2>
+        <p>Upload clear photos of your pH strip(s) or use the camera below.</p>
+        <input type="file" id="fileInput" accept="image/*" multiple>
+        <button id="cameraBtn">Use Camera</button>
+        <video id="video" width="400" height="200" autoplay style="display:none; border-radius:6px; margin:20px auto;"></video>
+        <canvas id="canvas" width="400" height="200"></canvas>
+    </div>
+
+    <!-- Step 2: Analysis Results -->
+    <div class="step">
+        <h2>Step 2: Analysis Result</h2>
+        <div id="resultContainer"></div>
+    </div>
+
+    <!-- Step 3: AI Assistant -->
+    <div class="step ai-container">
+        <h2>Step 3: AI Assistant</h2>
+        <div class="ai-box" id="aiBox"></div>
+        <div class="ai-input-container">
+            <input type="text" id="aiInput" class="ai-input" placeholder="Ask me about pH or the app...">
+            <button id="aiButton" class="ai-button">Send</button>
+        </div>
+    </div>
+
+    <!-- Step 4: Notes -->
+    <div class="step">
+        <h2>Step 4: Notes & Future Work</h2>
+        <ul>
+            <li>Current detection uses average color analysis (R, G, B).</li>
+            <li>Future: integrate AI/ML model for precise pH prediction.</li>
+            <li>Ensure consistent lighting and crop only the strip area for better results.</li>
+            <li>Mobile-friendly: works on tablets and phones.</li>
+        </ul>
+    </div>
+
+</div>
+
+<footer>🧪 Smart AI pH Detector | Educational Demo | 2025</footer>
+
+<script>
+/* --- pH Detection --- */
+const fileInput = document.getElementById('fileInput');
+const video = document.getElementById('video');
+const cameraBtn = document.getElementById('cameraBtn');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const resultContainer = document.getElementById('resultContainer');
+
+function analyzeImage(img){
+    // Resize and draw
+    let scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+    let w = img.width * scale;
+    let h = img.height * scale;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+
+    const imageData = ctx.getImageData((canvas.width-w)/2,(canvas.height-h)/2,w,h);
+    const data = imageData.data;
+    let r=0,g=0,b=0,count=0;
+    for(let i=0;i<data.length;i+=4){
+        r+=data[i]; g+=data[i+1]; b+=data[i+2]; count++;
+    }
+    r=Math.round(r/count); g=Math.round(g/count); b=Math.round(b/count);
+
+    let category='', colorHex='';
+    if(r>g && r>b){ category='Acidic (pH < 6)'; colorHex='#FF4B4B'; }
+    else if(g>r && g>b){ category='Neutral (pH ≈ 7)'; colorHex='#4BCBFF'; }
+    else{ category='Basic (pH > 8)'; colorHex='#6CFF4B'; }
+
+    // Display result
+    const div = document.createElement('div');
+    div.className = 'result-box';
+    div.style.background = `linear-gradient(45deg, ${colorHex}, #ffffff)`;
+    div.innerHTML = `<b>${category}</b> | Avg RGB: (${r},${g},${b})`;
+    resultContainer.appendChild(div);
+
+    // RGB Bar
+    const total=r+g+b;
+    const chart = document.createElement('div'); chart.className='chart-bar';
+    ['#FF4B4B','#4BCBFF','#6CFF4B'].forEach((c,i)=>{
+        const bar=document.createElement('div'); bar.className='bar';
+        if(i==0) bar.style.width = `${Math.round((r/total)*100)}%`;
+        if(i==1) bar.style.width = `${Math.round((g/total)*100)}%`;
+        if(i==2) bar.style.width = `${Math.round((b/total)*100)}%`;
+        bar.style.background=c;
+        chart.appendChild(bar);
+    });
+    resultContainer.appendChild(chart);
+}
+
+// Handle file upload (multiple strips)
+fileInput.addEventListener('change', function(e){
+    resultContainer.innerHTML='';
+    const files = e.target.files;
+    Array.from(files).forEach(f=>{
+        const img=new Image();
+        img.onload=()=>analyzeImage(img);
+        img.src=URL.createObjectURL(f);
+    });
+});
+
+// Camera capture
+cameraBtn.addEventListener('click', ()=>{
+    navigator.mediaDevices.getUserMedia({video:true})
+    .then(stream=>{
+        video.srcObject=stream; video.style.display='block';
+        setTimeout(()=>{ // capture after 3 seconds
+            ctx.drawImage(video,0,0,canvas.width,canvas.height);
+            const img = new Image();
+            img.src = canvas.toDataURL('image/png');
+            img.onload=()=>analyzeImage(img);
+            stream.getTracks().forEach(track=>track.stop());
+            video.style.display='none';
+        },3000);
+    }).catch(err=>alert('Camera access denied.'));
+});
+
+/* --- AI Assistant --- */
+const aiBox=document.getElementById('aiBox');
+const aiInput=document.getElementById('aiInput');
+const aiButton=document.getElementById('aiButton');
+
+const aiResponses=[
+    {q:/ph/i, a:"pH measures how acidic or basic a solution is. 0-6 acidic, 7 neutral, 8-14 basic."},
+    {q:/acidic/i, a:"Acidic solutions have pH < 7 and taste sour."},
+    {q:/basic|alkaline/i, a:"Basic solutions have pH > 7 and feel slippery."},
+    {q:/neutral/i, a:"Neutral solutions have pH 7, like pure water."},
+    {q:/upload|strip/i, a:"Upload a clear photo of your pH strip or use the camera to analyze."},
+    {q:/result|analysis/i, a:"The result shows average RGB and predicted category of the solution."},
+    {q:/app|use/i, a:"Use this app to analyze pH strips. Ensure good lighting and focus on the strip."},
+    {q:/.*/, a:"Sorry, I can only answer basic questions about pH or the app. Try asking about pH, acidic, basic, neutral, or how to use the app."}
+];
+
+function addAIMessage(sender,text){
+    const msg=document.createElement('div');
+    msg.className=`ai-message ${sender}`;
+    msg.textContent=text;
+    aiBox.appendChild(msg);
+    aiBox.scrollTop=aiBox.scrollHeight;
+}
+
+function aiReply(userText){
+    let response = aiResponses.find(r=>r.q.test(userText));
+    if(!response) response=aiResponses[aiResponses.length-1];
+    addAIMessage('ai', response.a);
+}
+
+aiButton.addEventListener('click', ()=>{
+    const text=aiInput.value.trim();
+    if(!text) return;
+    addAIMessage('user',text);
+    aiInput.value='';
+    setTimeout(()=>aiReply(text),300);
+});
+
+aiInput.addEventListener('keypress', e=>{
+    if(e.key==='Enter') aiButton.click();
+});
+</script>
+
+</body>
+</html>
